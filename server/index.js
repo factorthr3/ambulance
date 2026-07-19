@@ -1,12 +1,12 @@
-// Dispatcher demo backend: Express REST for static/mock data + Socket.IO for the
-// live GPS simulation and job lifecycle. In-memory only — nothing is persisted.
+// Dispatcher demo backend: Express REST for mock data + Socket.IO for the live
+// GPS simulation and job lifecycle. In-memory only — nothing is persisted.
 
 import http from 'node:http';
 import express from 'express';
 import cors from 'cors';
 import { Server } from 'socket.io';
 
-import { AMBULANCES, HOSPITALS, MAP_BOUNDS, CITY_CENTER } from './data.js';
+import { MAP_BOUNDS, CITY_CENTER, generateAmbulances, generateHospitals } from './data.js';
 import { etaMinutes, priceEstimate } from './geo.js';
 import { Simulation } from './simulation.js';
 
@@ -25,44 +25,41 @@ const sim = new Simulation(io);
 app.get('/health', (_req, res) => res.json({ ok: true }));
 
 app.get('/api/world', (_req, res) => {
-  res.json({ bounds: MAP_BOUNDS, center: CITY_CENTER, hospitals: HOSPITALS });
+  res.json({ bounds: MAP_BOUNDS, center: CITY_CENTER });
 });
 
-app.get('/api/hospitals', (_req, res) => res.json(HOSPITALS));
+/** Mock destination hospitals near a pickup. Query: ?lat=&lng= */
+app.get('/api/hospitals', (req, res) => {
+  const lat = Number(req.query.lat);
+  const lng = Number(req.query.lng);
+  if (Number.isNaN(lat) || Number.isNaN(lng)) {
+    return res.status(400).json({ error: 'lat and lng are required.' });
+  }
+  res.json(generateHospitals({ lat, lng }));
+});
 
 /**
- * Nearby ambulances with a mock ETA + price estimate for a given pickup and
- * destination. Query: ?pickupLat=&pickupLng=&destinationId=&tier=
+ * Nearby ambulances with a mock ETA + price estimate.
+ * Query: ?pickupLat=&pickupLng=&destLat=&destLng=&tier=
  */
 app.get('/api/ambulances', (req, res) => {
-  const pickup = {
-    lat: Number(req.query.pickupLat),
-    lng: Number(req.query.pickupLng),
-  };
-  const destinationId = req.query.destinationId;
-  const tier = req.query.tier; // 'serious' | 'non_emergency'
-  const destination = HOSPITALS.find((h) => h.id === destinationId);
-
+  const pickup = { lat: Number(req.query.pickupLat), lng: Number(req.query.pickupLng) };
   if (Number.isNaN(pickup.lat) || Number.isNaN(pickup.lng)) {
     return res.status(400).json({ error: 'pickupLat and pickupLng are required.' });
   }
+  const destLat = Number(req.query.destLat);
+  const destLng = Number(req.query.destLng);
+  const destination =
+    Number.isNaN(destLat) || Number.isNaN(destLng) ? null : { lat: destLat, lng: destLng };
+  const priority = req.query.tier === 'serious';
 
-  const priority = tier === 'serious';
-  const list = AMBULANCES.map((amb) => {
-    const eta = etaMinutes(amb.home, pickup, { priority });
-    const price = destination
-      ? priceEstimate(pickup, destination, { level: amb.level })
-      : null;
-    return {
-      id: amb.id,
-      name: amb.name,
-      level: amb.level,
-      plate: amb.plate,
-      home: amb.home,
-      etaMinutes: eta,
-      price,
-    };
-  }).sort((a, b) => a.etaMinutes - b.etaMinutes);
+  const list = generateAmbulances(pickup)
+    .map((amb) => ({
+      ...amb,
+      etaMinutes: etaMinutes(amb.home, pickup, { priority }),
+      price: destination ? priceEstimate(pickup, destination, { level: amb.level }) : null,
+    }))
+    .sort((a, b) => a.etaMinutes - b.etaMinutes);
 
   res.json(list);
 });
@@ -70,7 +67,6 @@ app.get('/api/ambulances', (req, res) => {
 // --- Socket.IO -------------------------------------------------------------
 
 io.on('connection', (socket) => {
-  // Patients create + track jobs; drivers subscribe to the shared queue.
   socket.on('driver:subscribe', () => socket.join('drivers'));
 
   socket.on('booking:create', (payload, cb) => {

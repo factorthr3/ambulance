@@ -48,10 +48,10 @@ export default function TripCompleteScreen({ navigation }) {
 
         <H2 style={styles.section}>Receipt</H2>
         <Card>
-          <Row label="Base fare" value={`$${base}`} />
-          <Row label="Distance & level" value={`$${distanceFee}`} />
+          <Row label="Base fare" value={`£${base}`} />
+          <Row label="Distance & level" value={`£${distanceFee}`} />
           <View style={styles.divider} />
-          <Row label="Total (mock)" value={`$${job.price}`} bold />
+          <Row label="Total (mock)" value={`£${job.price}`} bold />
           <Muted style={{ marginTop: spacing(1) }}>
             Paid with mock card •••• 4242. No real charge was made.
           </Muted>

@@ -10,7 +10,6 @@
 // Terminal side-states: declined, cancelled.
 
 import { randomUUID } from 'node:crypto';
-import { getAmbulance, getHospital } from './data.js';
 import { lerpPoint, etaMinutes, priceEstimate } from './geo.js';
 
 const TICK_MS = 2000; // how often positions/updates are pushed (brief: every 2–3s)
@@ -20,7 +19,7 @@ const AUTO_STEP_MS = 4000; // pause a virtual driver holds at each manual decisi
 // Compress real-world ETAs into a snappy demo timescale.
 function legDurationMs(from, to, priority) {
   const mins = etaMinutes(from, to, { priority });
-  return Math.max(12000, Math.min(30000, mins * 1400));
+  return Math.max(14000, Math.min(34000, mins * 1600));
 }
 
 export class Simulation {
@@ -68,15 +67,16 @@ export class Simulation {
   // --- Job creation --------------------------------------------------------
 
   createJob(payload, socket) {
-    const ambulance = getAmbulance(payload.ambulanceId);
-    const hospital = getHospital(payload.destinationId);
-    if (!ambulance || !hospital) {
+    // The client sends the full chosen ambulance + destination objects (they are
+    // generated near the pickup, not from a fixed roster).
+    const ambulance = payload.ambulance;
+    const destination = payload.destination;
+    if (!ambulance?.home || !destination?.lat) {
       return { error: 'Invalid ambulance or destination.' };
     }
 
     const pickup = payload.pickup; // { lat, lng, address }
     const priority = payload.triageTier === 'serious';
-    const destination = { ...hospital };
 
     const job = {
       id: randomUUID(),

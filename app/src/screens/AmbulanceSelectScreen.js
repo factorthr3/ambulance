@@ -8,7 +8,7 @@ import { TIERS } from '../triage/triageRules';
 
 export default function AmbulanceSelectScreen({ navigation }) {
   const pickup = useStore((s) => s.pickup);
-  const destinationId = useStore((s) => s.destinationId);
+  const destination = useStore((s) => s.destination);
   const triageResult = useStore((s) => s.triageResult);
   const selectedAmbulance = useStore((s) => s.selectedAmbulance);
   const setSelectedAmbulance = useStore((s) => s.setSelectedAmbulance);
@@ -26,7 +26,8 @@ export default function AmbulanceSelectScreen({ navigation }) {
         const params = new URLSearchParams({
           pickupLat: String(pickup.lat),
           pickupLng: String(pickup.lng),
-          destinationId,
+          destLat: String(destination.lat),
+          destLng: String(destination.lng),
           tier: tier === TIERS.SERIOUS ? 'serious' : 'non_emergency',
         });
         const res = await fetch(`${SERVER_URL}/api/ambulances?${params}`);

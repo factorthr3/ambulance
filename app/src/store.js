@@ -27,9 +27,9 @@ export const useStore = create((set) => ({
   // --- Booking selections ---
   pickup: null, // { lat, lng, address }
   setPickup: (pickup) => set({ pickup }),
-  destinationId: null,
-  setDestinationId: (destinationId) => set({ destinationId }),
-  selectedAmbulance: null,
+  destination: null, // full hospital object { id, name, level, lat, lng }
+  setDestination: (destination) => set({ destination }),
+  selectedAmbulance: null, // full ambulance object incl. home coords
   setSelectedAmbulance: (selectedAmbulance) => set({ selectedAmbulance }),
 
   // --- Live job (patient side) ---
@@ -42,7 +42,7 @@ export const useStore = create((set) => ({
       triageAnswers: {},
       triageResult: null,
       pickup: null,
-      destinationId: null,
+      destination: null,
       selectedAmbulance: null,
       activeJob: null,
     }),

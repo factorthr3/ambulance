@@ -27,11 +27,13 @@ function resolveHost() {
 export const SERVER_URL =
   process.env.EXPO_PUBLIC_SERVER_URL || `http://${resolveHost()}:${SERVER_PORT}`;
 
-// Fallback map bounds; the live values are fetched from /api/world at startup and
-// should match server/data.js.
+// Fallback map bounds (greater London); live values come from /api/world.
 export const DEFAULT_MAP_BOUNDS = {
-  minLat: 40.7,
-  maxLat: 40.73,
-  minLng: -74.02,
-  maxLng: -73.98,
+  minLat: 51.44,
+  maxLat: 51.58,
+  minLng: -0.28,
+  maxLng: 0.02,
 };
+
+// Default map view when nothing is selected yet — the UK.
+export const UK_CENTER = { lat: 54.0, lng: -2.5 };

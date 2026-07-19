@@ -8,8 +8,7 @@ import { emitAsync } from '../socket';
 export default function PaymentScreen({ navigation }) {
   const user = useStore((s) => s.user);
   const pickup = useStore((s) => s.pickup);
-  const destinationId = useStore((s) => s.destinationId);
-  const world = useStore((s) => s.world);
+  const destination = useStore((s) => s.destination);
   const ambulance = useStore((s) => s.selectedAmbulance);
   const triageResult = useStore((s) => s.triageResult);
   const setActiveJob = useStore((s) => s.setActiveJob);
@@ -20,7 +19,7 @@ export default function PaymentScreen({ navigation }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
 
-  const dest = world.hospitals.find((h) => h.id === destinationId);
+  const dest = destination;
 
   async function pay() {
     setSubmitting(true);
@@ -29,8 +28,8 @@ export default function PaymentScreen({ navigation }) {
       const { job } = await emitAsync('booking:create', {
         patient: user,
         pickup,
-        destinationId,
-        ambulanceId: ambulance.id,
+        destination,
+        ambulance,
         triageTier: triageResult.tier,
         level: triageResult.level,
       });
@@ -53,7 +52,7 @@ export default function PaymentScreen({ navigation }) {
           <Row label="ETA to you" value={`${ambulance?.etaMinutes} min`} />
           <Row label="Destination" value={dest?.name} />
           <View style={styles.divider} />
-          <Row label="Total (mock)" value={`$${ambulance?.price}`} bold />
+          <Row label="Total (mock)" value={`£${ambulance?.price}`} bold />
         </Card>
 
         <H2 style={styles.section}>Payment details</H2>
@@ -84,7 +83,7 @@ export default function PaymentScreen({ navigation }) {
         ) : null}
 
         <Button
-          label={`Pay $${ambulance?.price} & dispatch`}
+          label={`Pay £${ambulance?.price} & dispatch`}
           onPress={pay}
           loading={submitting}
           style={{ marginTop: spacing(3) }}

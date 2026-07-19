@@ -1,63 +1,54 @@
-// Mock world data for the Dispatcher demo.
+// Mock world data for the Dispatcher demo — UK / London edition.
 //
-// The demo takes place in a fictional slice of a city. The MAP_BOUNDS define the
-// lat/lng rectangle that the client's custom map component maps onto screen
-// coordinates, so every coordinate below should sit comfortably inside it.
+// Ambulances and hospitals are generated *near whatever pickup the user picks*
+// (via UK address autocomplete), so the demo works anywhere in Great Britain
+// while still using entirely mock units and destinations.
 
+export const CITY_CENTER = { lat: 51.5074, lng: -0.1278 }; // central London
+
+// Rough greater-London box; only used as a default view / native fallback grid.
 export const MAP_BOUNDS = {
-  minLat: 40.700,
-  maxLat: 40.730,
-  minLng: -74.020,
-  maxLng: -73.980,
+  minLat: 51.44,
+  maxLat: 51.58,
+  minLng: -0.28,
+  maxLng: 0.02,
 };
 
-export const CITY_CENTER = { lat: 40.715, lng: -74.0 };
-
-// A short, fixed roster of ambulances the demo dispatches from.
-// `home` is where the unit idles before a job; the simulation starts each trip
-// from here.
-export const AMBULANCES = [
-  {
-    id: 'amb-1',
-    name: 'Unit 12 · Metro Medical',
-    level: 'ALS', // Advanced Life Support
-    plate: 'MED-12',
-    home: { lat: 40.722, lng: -73.994 },
-  },
-  {
-    id: 'amb-2',
-    name: 'Unit 07 · CityCare Transport',
-    level: 'BLS', // Basic Life Support
-    plate: 'CTY-07',
-    home: { lat: 40.708, lng: -74.011 },
-  },
-  {
-    id: 'amb-3',
-    name: 'Unit 21 · Rapid Response',
-    level: 'ALS',
-    plate: 'RR-21',
-    home: { lat: 40.726, lng: -74.008 },
-  },
-  {
-    id: 'amb-4',
-    name: 'Unit 33 · CityCare Transport',
-    level: 'BLS',
-    plate: 'CTY-33',
-    home: { lat: 40.703, lng: -73.988 },
-  },
-];
-
-// Destinations the patient can pick as a drop-off.
-export const HOSPITALS = [
-  { id: 'hosp-1', name: 'St. Mary General Hospital', lat: 40.718, lng: -73.985, level: 'Level I Trauma' },
-  { id: 'hosp-2', name: 'Riverside Medical Center', lat: 40.706, lng: -74.015, level: 'Level II Trauma' },
-  { id: 'hosp-3', name: 'Central Community Hospital', lat: 40.728, lng: -74.001, level: 'Community' },
-];
-
-export function getAmbulance(id) {
-  return AMBULANCES.find((a) => a.id === id);
+// Move a point by a north/east offset in kilometres.
+function offset(p, dNorthKm, dEastKm) {
+  const lat = p.lat + dNorthKm / 111;
+  const lng = p.lng + dEastKm / (111 * Math.cos((p.lat * Math.PI) / 180));
+  return { lat, lng };
 }
 
-export function getHospital(id) {
-  return HOSPITALS.find((h) => h.id === id);
+const AMBULANCE_TEMPLATES = [
+  { unit: '12', company: 'Metro Medical', level: 'ALS', plate: 'LA51 MED', north: 0.7, east: 0.6 },
+  { unit: '07', company: 'CityCare Transport', level: 'BLS', plate: 'LC07 CTY', north: -0.9, east: -0.5 },
+  { unit: '21', company: 'Rapid Response', level: 'ALS', plate: 'LR21 RPD', north: 0.4, east: -0.8 },
+  { unit: '33', company: 'CountyCare Ambulance', level: 'BLS', plate: 'LC33 CNY', north: -0.6, east: 0.9 },
+];
+
+/** Mock ambulances stationed a short distance from the pickup. */
+export function generateAmbulances(pickup) {
+  return AMBULANCE_TEMPLATES.map((t, i) => ({
+    id: `amb-${i + 1}`,
+    name: `Unit ${t.unit} · ${t.company}`,
+    level: t.level, // ALS = Advanced Life Support, BLS = Basic Life Support
+    plate: t.plate,
+    home: offset(pickup, t.north, t.east),
+  }));
+}
+
+const HOSPITAL_TEMPLATES = [
+  { name: "St Thomas' Hospital", level: 'Major Trauma Centre', north: 1.4, east: 0.3 },
+  { name: 'Royal London Hospital', level: 'Major Trauma Centre', north: -1.8, east: 1.2 },
+  { name: "Guy's Hospital", level: 'Acute / A&E', north: 0.9, east: -1.3 },
+];
+
+/** Mock destination hospitals near the pickup. */
+export function generateHospitals(pickup) {
+  return HOSPITAL_TEMPLATES.map((h, i) => {
+    const pos = offset(pickup, h.north, h.east);
+    return { id: `hosp-${i + 1}`, name: h.name, level: h.level, lat: pos.lat, lng: pos.lng };
+  });
 }

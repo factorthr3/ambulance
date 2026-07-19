@@ -28,13 +28,16 @@ export function lerpPoint(a, b, t) {
 }
 
 /**
- * Rough ETA (minutes) for a leg, assuming an average urban ambulance speed.
- * Priority (ALS) units are modeled as a bit faster.
+ * Rough ETA (minutes) for a leg. Includes a dispatch/mobilization buffer on top
+ * of travel time so the demo shows believable, varied ETAs across units (the
+ * mock city is small, so pure travel time would round everything to ~2 min).
+ * Priority (ALS) units mobilize faster and drive a bit quicker.
  */
 export function etaMinutes(from, to, { priority = false } = {}) {
-  const speedKmh = priority ? 45 : 35;
-  const minutes = (distanceKm(from, to) / speedKmh) * 60;
-  return Math.max(2, Math.round(minutes));
+  const speedKmh = priority ? 32 : 26; // urban average, accounting for traffic
+  const dispatchBuffer = priority ? 2 : 3; // minutes to mobilize the crew
+  const travel = (distanceKm(from, to) / speedKmh) * 60;
+  return Math.max(2, Math.round(dispatchBuffer + travel));
 }
 
 /**

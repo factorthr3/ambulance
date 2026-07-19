@@ -27,6 +27,11 @@ function resolveHost() {
 export const SERVER_URL =
   process.env.EXPO_PUBLIC_SERVER_URL || `http://${resolveHost()}:${SERVER_PORT}`;
 
+// Optional getAddress.io API key (free tier). When set, a full UK postcode
+// expands to its individual house-level addresses. Get one at
+// https://getaddress.io and set EXPO_PUBLIC_GETADDRESS_KEY in app/.env.
+export const GETADDRESS_KEY = process.env.EXPO_PUBLIC_GETADDRESS_KEY || '';
+
 // Fallback map bounds (greater London); live values come from /api/world.
 export const DEFAULT_MAP_BOUNDS = {
   minLat: 51.44,

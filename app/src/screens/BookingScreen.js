@@ -13,7 +13,7 @@ import MapView from '../components/MapView';
 import { colors, spacing, font, radius } from '../theme';
 import { useStore } from '../store';
 import { SERVER_URL } from '../config';
-import { searchUKAddress, reverseGeocode } from '../geocode';
+import { searchAddresses, reverseGeocode } from '../geocode';
 import { TIERS } from '../triage/triageRules';
 
 export default function BookingScreen({ navigation }) {
@@ -29,6 +29,7 @@ export default function BookingScreen({ navigation }) {
 
   const [query, setQuery] = useState('');
   const [suggestions, setSuggestions] = useState([]);
+  const [searchNote, setSearchNote] = useState(null);
   const [searching, setSearching] = useState(false);
   const [hospitals, setHospitals] = useState([]);
   const [loadingHospitals, setLoadingHospitals] = useState(false);
@@ -46,16 +47,19 @@ export default function BookingScreen({ navigation }) {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     if (query.trim().length < 3) {
       setSuggestions([]);
+      setSearchNote(null);
       setSearching(false);
       return;
     }
     setSearching(true);
     debounceRef.current = setTimeout(async () => {
       try {
-        const results = await searchUKAddress(query);
+        const { suggestions: results, note } = await searchAddresses(query);
         setSuggestions(results);
+        setSearchNote(note || null);
       } catch {
         setSuggestions([]);
+        setSearchNote(null);
       } finally {
         setSearching(false);
       }
@@ -87,6 +91,7 @@ export default function BookingScreen({ navigation }) {
     setPickup({ lat: s.lat, lng: s.lng, address: s.label });
     setQuery('');
     setSuggestions([]);
+    setSearchNote(null);
   }
 
   async function onMapPress(latlng) {
@@ -118,6 +123,9 @@ export default function BookingScreen({ navigation }) {
           autoCorrect={false}
         />
         {searching ? <Muted style={{ marginTop: 6 }}>Searching…</Muted> : null}
+        {searchNote ? (
+          <Muted style={{ marginTop: 6, color: colors.warning }}>{searchNote}</Muted>
+        ) : null}
         {suggestions.length > 0 ? (
           <View style={styles.suggestBox}>
             {suggestions.map((s, i) => (

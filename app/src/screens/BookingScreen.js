@@ -13,7 +13,7 @@ import MapView from '../components/MapView';
 import { colors, spacing, font, radius } from '../theme';
 import { useStore } from '../store';
 import { SERVER_URL } from '../config';
-import { searchAddresses, reverseGeocode } from '../geocode';
+import { searchAddresses, resolveAddressId, reverseGeocode } from '../geocode';
 import { TIERS } from '../triage/triageRules';
 
 export default function BookingScreen({ navigation }) {
@@ -87,11 +87,23 @@ export default function BookingScreen({ navigation }) {
     };
   }, [pickup?.lat, pickup?.lng]);
 
-  function selectSuggestion(s) {
-    setPickup({ lat: s.lat, lng: s.lng, address: s.label });
+  async function selectSuggestion(s) {
     setQuery('');
     setSuggestions([]);
     setSearchNote(null);
+    // getAddress.io house-level results carry an id but no coordinates — resolve
+    // them on selection.
+    if (s.addressId && (s.lat == null || s.lng == null)) {
+      setPickup({ lat: pickup?.lat ?? world.center?.lat, lng: pickup?.lng ?? world.center?.lng, address: `${s.label} (locating…)` });
+      try {
+        const { lat, lng } = await resolveAddressId(s.addressId);
+        setPickup({ lat, lng, address: s.label });
+      } catch {
+        setSearchNote('Could not fetch coordinates for that address.');
+      }
+      return;
+    }
+    setPickup({ lat: s.lat, lng: s.lng, address: s.label });
   }
 
   async function onMapPress(latlng) {

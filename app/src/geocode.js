@@ -33,24 +33,33 @@ export function formatPostcode(s) {
 
 export const hasAddressKey = !!GETADDRESS_KEY;
 
-// --- 1. House-level addresses for a postcode (getAddress.io) ----------------
+// --- 1. House-level addresses (getAddress.io autocomplete + get) ------------
+//
+// getAddress.io's modern flow is two steps:
+//   /autocomplete/{term}?api-key=  -> [{ id, address }]  (no coordinates)
+//   /get/{id}?api-key=             -> { latitude, longitude, ... }
+// The autocomplete endpoint is DOMAIN-LOCKED: the calling site's domain must be
+// on the key's allowed list in the getAddress.io dashboard (add `localhost` for
+// local dev). Otherwise it returns 401. `resolveAddressId` fetches coordinates
+// only when the user actually selects a suggestion (1 request, not N).
 
-async function findAddressesByPostcode(postcode, signal) {
-  const pc = formatPostcode(postcode).replace(/\s+/g, '');
-  const url = `${GETADDRESS}/find/${encodeURIComponent(pc)}?api-key=${GETADDRESS_KEY}&expand=true`;
+class UnauthorizedDomain extends Error {}
+
+async function autocompleteAddresses(term, signal) {
+  const url = `${GETADDRESS}/autocomplete/${encodeURIComponent(term)}?api-key=${GETADDRESS_KEY}`;
   const res = await fetch(url, { signal });
+  if (res.status === 401) throw new UnauthorizedDomain('getAddress 401');
   if (!res.ok) throw new Error(`getAddress ${res.status}`);
   const data = await res.json();
-  const centreLat = Number(data.latitude);
-  const centreLng = Number(data.longitude);
-  const nice = formatPostcode(postcode);
-  return (data.addresses || []).map((a) => {
-    const parts = [a.line_1, a.line_2, a.line_3, a.town_or_city].map((s) => (s || '').trim()).filter(Boolean);
-    const label = `${parts.join(', ')}, ${nice}`;
-    const lat = Number(a.latitude) || centreLat;
-    const lng = Number(a.longitude) || centreLng;
-    return { label, lat, lng };
-  });
+  return (data.suggestions || []).map((s) => ({ label: s.address, addressId: s.id }));
+}
+
+/** Resolve a getAddress.io suggestion id to { lat, lng } (called on select). */
+export async function resolveAddressId(id, signal) {
+  const res = await fetch(`${GETADDRESS}/get/${encodeURIComponent(id)}?api-key=${GETADDRESS_KEY}`, { signal });
+  if (!res.ok) throw new Error(`getAddress get ${res.status}`);
+  const d = await res.json();
+  return { lat: Number(d.latitude), lng: Number(d.longitude) };
 }
 
 // --- 2. Postcode -> exact coordinates (postcodes.io) ------------------------
@@ -91,24 +100,28 @@ export async function searchAddresses(query, { signal } = {}) {
   if (q.length < 3) return { suggestions: [] };
 
   if (isUKPostcode(q)) {
-    // Try house-level results first (needs a key).
+    // Try house-level results first (needs a key + an authorised domain).
+    let domainBlocked = false;
     if (GETADDRESS_KEY) {
       try {
-        const list = await findAddressesByPostcode(q, signal);
+        const list = await autocompleteAddresses(formatPostcode(q), signal);
         if (list.length) return { suggestions: list };
-      } catch {
-        /* fall through to centroid */
+      } catch (e) {
+        // A blocked domain surfaces client-side as a CORS "Failed to fetch"
+        // (the 401 carries no CORS headers), so treat any failure as the most
+        // likely cause: the domain isn't authorised for the key.
+        domainBlocked = true;
       }
     }
-    // Free fallback: snap to the exact postcode location.
+    // Fallback: snap to the exact postcode location (free, no key).
     const c = await postcodeCentroid(q, signal);
     if (c) {
-      return {
-        suggestions: [{ label: `${c.postcode}${c.area ? ` — ${c.area}` : ''}`, lat: c.lat, lng: c.lng }],
-        note: GETADDRESS_KEY
-          ? undefined
-          : 'Showing the postcode location. Add a free getAddress.io key to list individual house addresses.',
-      };
+      let note;
+      if (domainBlocked)
+        note = `Postcode located, but house-level results are blocked: add this app's domain (e.g. "localhost") to your getAddress.io key's allowed domains.`;
+      else if (!GETADDRESS_KEY)
+        note = 'Showing the postcode location. Add a free getAddress.io key to list individual house addresses.';
+      return { suggestions: [{ label: `${c.postcode}${c.area ? ` — ${c.area}` : ''}`, lat: c.lat, lng: c.lng }], note };
     }
   }
 

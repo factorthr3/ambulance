@@ -1,0 +1,20 @@
+[project]
+name = "fundbot"
+version = "1.0.0"
+description = "Delta-neutral funding-rate capture bot with fee-aware entry gates"
+requires-python = ">=3.11"
+dependencies = ["ccxt>=4.5.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+fundbot = "fundbot.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

@@ -1,0 +1,32 @@
+{
+  "name": "ytchannel",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Agent-run faceless YouTube Shorts channel: idea -> script -> review -> voice -> visuals -> render -> publish -> distribute -> analyse.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "tsx src/cli.ts",
+    "once": "tsx src/cli.ts run --count 1",
+    "batch": "tsx src/cli.ts run --count 3",
+    "queue": "tsx src/cli.ts queue",
+    "approve": "tsx src/cli.ts approve",
+    "publish": "tsx src/cli.ts publish",
+    "analyse": "tsx src/cli.ts analyse",
+    "auth:youtube": "tsx src/cli.ts auth-youtube",
+    "doctor": "tsx src/cli.ts doctor",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.68.0",
+    "dotenv": "^16.4.7",
+    "googleapis": "^144.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}
